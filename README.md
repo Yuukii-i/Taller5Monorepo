@@ -4,10 +4,9 @@
 
 Los siguientes elementos aún deben incorporarse al proyecto:
 
-1. Exposición pública del backend mediante Cloudflare Quick Tunnel, con una guía breve de uso y una colección de Postman para enviar lecturas de prueba. El backend deberá servir también el frontend compilado, de modo que una sola URL pública muestre el panel.
-2. Documentos de arquitectura del sistema y de arquitectura del software.
-3. Pruebas finales: prueba de carga y verificación de cada requisito del enunciado.
-4. Opcional: una tercera base de datos de tipo grafo como funcionalidad adicional.
+1. Documentos de arquitectura del sistema y de arquitectura del software.
+2. Pruebas finales: prueba de carga y verificación de cada requisito del enunciado.
+3. Opcional: una tercera base de datos de tipo grafo como funcionalidad adicional.
 
 Valores por confirmar con el profesor: el umbral de temperatura de las alertas (actualmente 30 °C) y el nivel mínimo de agua (actualmente 1, equivalente a 25 %). Ambos se modifican en el archivo `.env`, sin cambiar el código.
 
@@ -26,7 +25,9 @@ Para mantener la estructura del proyecto, cada tipo de código tiene un lugar de
 | Scripts auxiliares (utilidades, pruebas manuales) | `backend/scripts/` |
 | Código del panel web | `frontend/src/` |
 | Pruebas | `backend/tests/` o `frontend/tests/`, con nombre `<modulo>.test.js` |
-| Documentos de arquitectura | `documentacion/` |
+| Documentos y guías | `documentacion/` |
+| Scripts de puesta en marcha (túnel, demostración) | `scripts/` |
+| Solicitudes de prueba para Postman | `postman/` |
 
 Reglas generales:
 
@@ -42,6 +43,8 @@ Reglas generales:
 Este proyecto recibe las mediciones que un dispositivo ESP32 envía cada diez segundos en formato JSON (identificador del dispositivo, temperatura, humedad y nivel de agua) y las pone a disposición de una aplicación web.
 
 El backend expone el endpoint `POST /sensor-data` para recibir los datos, los valida y los almacena. MongoDB conserva el historial completo de lecturas y de alertas, y Valkey (base de datos clave-valor compatible con Redis) mantiene el estado reciente: la última lectura, las diez últimas lecturas, el indicador de dispositivo en línea y la publicación de nuevas lecturas y alertas. El sistema genera alertas cuando la temperatura supera un valor máximo o cuando el nivel de agua es bajo, con un tiempo de espera para no repetirlas continuamente. Las nuevas lecturas y alertas se transmiten en tiempo real a los navegadores conectados mediante WebSocket en la ruta `/live`. Además, ofrece endpoints de consulta para las últimas lecturas, las estadísticas por hora, los dispositivos, las alertas y el estado del servicio.
+
+El backend también entrega el panel web compilado, de modo que una única dirección pública, creada con Cloudflare Quick Tunnel, permite recibir los datos del ESP32 y visualizar el panel.
 
 El frontend es un proyecto independiente, construido con Vite, que muestra un panel de monitoreo: valores actuales de temperatura, humedad y nivel de agua, estado normal o de alerta, gráfico de tendencia, las diez últimas lecturas, promedios por hora y alertas recientes. Recibe los datos en tiempo real por WebSocket y, si la conexión se interrumpe, consulta periódicamente los endpoints del backend hasta que la conexión se restablece.
 
@@ -80,12 +83,24 @@ Infraestructura (`docker-compose.yml`):
 - MongoDB 7 (imagen `mongo:7`).
 - Valkey 8 (imagen `valkey/valkey:8`).
 
+Exposición pública:
+
+- cloudflared: cliente de Cloudflare para crear el túnel rápido (Quick Tunnel).
+
 ## Estructura del proyecto
 
 ```
 .
 ├── docker-compose.yml        Servicios de MongoDB y Valkey
 ├── .env.example              Plantilla de variables de entorno
+├── scripts/
+│   ├── iniciar-demo.ps1      Inicio completo en Windows: bases de datos, panel, backend y túnel
+│   ├── iniciar-tunel.ps1     Túnel público en Windows
+│   └── iniciar-tunel.sh      Túnel público en Linux, macOS o Git Bash
+├── postman/
+│   └── Taller5.postman_collection.json   Solicitudes de prueba
+├── documentacion/
+│   └── guia-tunel.md         Guía de exposición pública con Quick Tunnel
 ├── backend/
 │   ├── package.json
 │   ├── eslint.config.js
@@ -185,7 +200,17 @@ Infraestructura (`docker-compose.yml`):
 
    El panel queda disponible en `http://localhost:5173`. El servidor de desarrollo redirige las consultas y el WebSocket al backend, por lo que no es necesario configurar direcciones. Las pruebas del frontend se ejecutan con `npm test`.
 
-8. Detener las bases de datos:
+   Para que el backend entregue el panel en `http://localhost:3000/`, compilarlo con `npm run build` y reiniciar el backend.
+
+8. Exponer el sistema en internet para el ESP32 del profesor. En Windows, desde la raíz del proyecto, el siguiente comando inicia las bases de datos, compila el panel, abre el backend y crea el túnel:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts/iniciar-demo.ps1
+   ```
+
+   El script muestra la dirección pública y la dirección que debe enviarse al profesor. Los pasos manuales, la verificación con Postman y la solución de problemas se describen en `documentacion/guia-tunel.md`.
+
+9. Detener las bases de datos:
 
    ```
    docker compose down

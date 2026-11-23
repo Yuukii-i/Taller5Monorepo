@@ -21,7 +21,8 @@ describe('renderCards', () => {
 
     const badge = rootEl.querySelector('.status-badge');
     expect(badge.textContent).toBe('Sin datos');
-    expect(badge.classList.contains('status-ok')).toBe(true);
+    expect(badge.classList.contains('status-neutral')).toBe(true);
+    expect(badge.classList.contains('status-ok')).toBe(false);
     expect(rootEl.querySelectorAll('.water-segment.active')).toHaveLength(0);
   });
 

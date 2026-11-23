@@ -87,7 +87,7 @@ export function renderCards(rootEl, latest, cfg = {}) {
   const statusCard = createCard('Estado');
   const statusBadge = document.createElement('div');
   if (!latest) {
-    statusBadge.className = 'status-badge status-ok';
+    statusBadge.className = 'status-badge status-neutral';
     statusBadge.textContent = 'Sin datos';
   } else {
     const status = readingStatus(latest, cfg);

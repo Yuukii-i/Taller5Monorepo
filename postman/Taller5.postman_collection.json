@@ -1,0 +1,291 @@
+{
+  "info": {
+    "_postman_id": "a7b4f5c2-3d1e-4b8a-9c6d-1e2f3a4b5c6d",
+    "name": "Taller 5 - Monitoreo IoT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Envío de lecturas",
+      "item": [
+        {
+          "name": "Lectura normal (cadenas)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"esp32_1\",\n  \"temperatura\": \"24.50\",\n  \"humedad\": \"60.00\",\n  \"nivelAgua\": \"2\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensor-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensor-data"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lectura normal (números)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"esp32_1\",\n  \"temperatura\": 24.5,\n  \"humedad\": 60.2,\n  \"nivelAgua\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensor-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensor-data"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Temperatura alta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"esp32_1\",\n  \"temperatura\": 35.2,\n  \"humedad\": 55.0,\n  \"nivelAgua\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensor-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensor-data"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Nivel de agua bajo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"esp32_1\",\n  \"temperatura\": 24.0,\n  \"humedad\": 60.0,\n  \"nivelAgua\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensor-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensor-data"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lectura inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"esp32_1\",\n  \"temperatura\": 24.0,\n  \"humedad\": 60.0,\n  \"nivelAgua\": 9\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensor-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensor-data"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultas",
+      "item": [
+        {
+          "name": "Estado de salud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Dispositivos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Última lectura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/readings/latest?deviceId=esp32_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "readings",
+                "latest"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "esp32_1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lecturas recientes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/readings/recent?deviceId=esp32_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "readings",
+                "recent"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "esp32_1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Estadísticas por hora",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/hourly?deviceId=esp32_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "hourly"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "esp32_1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/alerts?deviceId=esp32_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alerts"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "esp32_1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Configuración pública",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/config/public",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config",
+                "public"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -278,6 +278,12 @@ body {
   border-color: var(--alert-border);
 }
 
+.status-neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+
 .water-row {
   display: flex;
   flex-wrap: wrap;

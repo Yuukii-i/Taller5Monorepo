@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { getConfig, config } from '../src/config.js';
 
@@ -11,6 +12,8 @@ describe('config', () => {
     expect(cfg.ALERT_TEMP_MAX).toBe(30);
     expect(cfg.ALERT_WATER_MIN_LEVEL).toBe(1);
     expect(cfg.ALERT_COOLDOWN_SECONDS).toBe(60);
+    expect(path.isAbsolute(cfg.FRONTEND_DIST)).toBe(true);
+    expect(cfg.FRONTEND_DIST.endsWith(path.join('frontend', 'dist'))).toBe(true);
   });
 
   it('should override values with provided env', () => {
@@ -22,6 +25,7 @@ describe('config', () => {
       ALERT_TEMP_MAX: '35',
       ALERT_WATER_MIN_LEVEL: '2',
       ALERT_COOLDOWN_SECONDS: '120',
+      FRONTEND_DIST: '/custom/dist',
     };
     const cfg = getConfig(customEnv);
     expect(cfg.PORT).toBe(8080);
@@ -31,6 +35,7 @@ describe('config', () => {
     expect(cfg.ALERT_TEMP_MAX).toBe(35);
     expect(cfg.ALERT_WATER_MIN_LEVEL).toBe(2);
     expect(cfg.ALERT_COOLDOWN_SECONDS).toBe(120);
+    expect(cfg.FRONTEND_DIST).toBe('/custom/dist');
   });
 
   it('should export singleton config object', () => {

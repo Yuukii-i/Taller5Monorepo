@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { connectMongo, closeMongo } from './db/mongo.js';
@@ -80,8 +82,15 @@ async function start() {
         alertWaterMinLevel: config.ALERT_WATER_MIN_LEVEL,
         onlineTtlSeconds: config.ONLINE_TTL_SECONDS
       },
-      onlineTtlSeconds: config.ONLINE_TTL_SECONDS
+      onlineTtlSeconds: config.ONLINE_TTL_SECONDS,
+      staticDir: config.FRONTEND_DIST
     });
+
+    if (fs.existsSync(path.join(config.FRONTEND_DIST, 'index.html'))) {
+      console.log(`Panel servido desde ${config.FRONTEND_DIST}`);
+    } else {
+      console.log('Panel no compilado: ejecute npm run build en frontend/');
+    }
 
     server.on('request', app);
     server.listen(config.PORT, () => {
