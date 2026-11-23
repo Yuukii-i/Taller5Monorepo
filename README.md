@@ -4,11 +4,10 @@
 
 Los siguientes elementos aún deben incorporarse al proyecto:
 
-1. Panel web (frontend): mostrar en tiempo real la temperatura, la humedad y el nivel de agua; indicador visual de estado (verde o rojo); gráfico de las lecturas; tabla con las diez últimas lecturas y aviso de alertas. Debe conectarse al WebSocket `/live` y, si la conexión falla, consultar periódicamente los endpoints de lectura.
-2. Exposición pública del backend mediante Cloudflare Quick Tunnel, con una guía breve de uso y una colección de Postman para enviar lecturas de prueba. El backend deberá servir también el frontend compilado, de modo que una sola URL pública muestre el panel.
-3. Documentos de arquitectura del sistema y de arquitectura del software.
-4. Pruebas finales: prueba de carga y verificación de cada requisito del enunciado.
-5. Opcional: una tercera base de datos de tipo grafo como funcionalidad adicional.
+1. Exposición pública del backend mediante Cloudflare Quick Tunnel, con una guía breve de uso y una colección de Postman para enviar lecturas de prueba. El backend deberá servir también el frontend compilado, de modo que una sola URL pública muestre el panel.
+2. Documentos de arquitectura del sistema y de arquitectura del software.
+3. Pruebas finales: prueba de carga y verificación de cada requisito del enunciado.
+4. Opcional: una tercera base de datos de tipo grafo como funcionalidad adicional.
 
 Valores por confirmar con el profesor: el umbral de temperatura de las alertas (actualmente 30 °C) y el nivel mínimo de agua (actualmente 1, equivalente a 25 %). Ambos se modifican en el archivo `.env`, sin cambiar el código.
 
@@ -44,7 +43,7 @@ Este proyecto recibe las mediciones que un dispositivo ESP32 envía cada diez se
 
 El backend expone el endpoint `POST /sensor-data` para recibir los datos, los valida y los almacena. MongoDB conserva el historial completo de lecturas y de alertas, y Valkey (base de datos clave-valor compatible con Redis) mantiene el estado reciente: la última lectura, las diez últimas lecturas, el indicador de dispositivo en línea y la publicación de nuevas lecturas y alertas. El sistema genera alertas cuando la temperatura supera un valor máximo o cuando el nivel de agua es bajo, con un tiempo de espera para no repetirlas continuamente. Las nuevas lecturas y alertas se transmiten en tiempo real a los navegadores conectados mediante WebSocket en la ruta `/live`. Además, ofrece endpoints de consulta para las últimas lecturas, las estadísticas por hora, los dispositivos, las alertas y el estado del servicio.
 
-El frontend es un proyecto independiente, construido con Vite, destinado a mostrar los datos de los sensores.
+El frontend es un proyecto independiente, construido con Vite, que muestra un panel de monitoreo: valores actuales de temperatura, humedad y nivel de agua, estado normal o de alerta, gráfico de tendencia, las diez últimas lecturas, promedios por hora y alertas recientes. Recibe los datos en tiempo real por WebSocket y, si la conexión se interrumpe, consulta periódicamente los endpoints del backend hasta que la conexión se restablece.
 
 ## Librerías y dependencias
 
@@ -66,10 +65,15 @@ Backend, dependencias de desarrollo:
 - ioredis-mock: simulación de Valkey para las pruebas.
 - eslint: análisis estático del código.
 
-Frontend (`frontend/`), dependencias de desarrollo:
+Frontend (`frontend/`), dependencias de ejecución:
+
+- chart.js: gráfico de tendencia de temperatura y humedad.
+
+Frontend, dependencias de desarrollo:
 
 - vite: servidor de desarrollo y empaquetado.
 - vitest: ejecución de pruebas.
+- jsdom: entorno de navegador simulado para las pruebas de la interfaz.
 
 Infraestructura (`docker-compose.yml`):
 
@@ -103,9 +107,17 @@ Infraestructura (`docker-compose.yml`):
 │   └── tests/                Pruebas automatizadas del backend
 └── frontend/
     ├── package.json
+    ├── vite.config.js        Configuración de Vite y redirección al backend
     ├── index.html
-    ├── src/                  Código de la aplicación web
-    └── tests/                Pruebas del frontend
+    ├── src/
+    │   ├── main.js           Punto de entrada del panel
+    │   ├── api.js            Consultas HTTP al backend
+    │   ├── live.js           Conexión WebSocket con reconexión y consultas de respaldo
+    │   ├── state.js          Estado de los datos mostrados
+    │   ├── format.js         Formato de valores y cálculo del estado
+    │   ├── styles.css        Estilos del panel
+    │   └── ui/               Componentes visuales de cada sección
+    └── tests/                Pruebas del frontend (lógica y componentes)
 ```
 
 ## Instrucciones de ejecución
@@ -163,13 +175,15 @@ Infraestructura (`docker-compose.yml`):
 
    Ejemplo: `npm run simulate -- --mode alert --interval 2000 --count 8`
 
-7. Ejecutar el frontend:
+7. Ejecutar el frontend (con el backend en ejecución en el puerto 3000):
 
    ```
    cd frontend
    npm install
    npm run dev
    ```
+
+   El panel queda disponible en `http://localhost:5173`. El servidor de desarrollo redirige las consultas y el WebSocket al backend, por lo que no es necesario configurar direcciones. Las pruebas del frontend se ejecutan con `npm test`.
 
 8. Detener las bases de datos:
 

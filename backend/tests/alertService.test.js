@@ -224,4 +224,52 @@ describe('alertService', () => {
     expect(created[0].type).toBe('temp_high');
     expect(alertsRepo.insertAlert).toHaveBeenCalledTimes(1);
   });
+
+  it('calls localBroadcast with the alert when liveState.publishAlert throws', async () => {
+    const liveStateWithFailingPublish = {
+      acquireCooldown: vi.fn().mockResolvedValue(true),
+      publishAlert: vi.fn().mockRejectedValue(new Error('Publish failed'))
+    };
+    const localBroadcast = vi.fn();
+
+    const service = createAlertService({
+      alertsRepo,
+      liveState: liveStateWithFailingPublish,
+      cooldownSeconds: 60,
+      localBroadcast
+    });
+
+    const created = await service.process({
+      deviceId: 'esp32_lb_fail',
+      temperatura: 34.0,
+      nivelAgua: 3
+    });
+
+    expect(created).toHaveLength(1);
+    expect(localBroadcast).toHaveBeenCalledTimes(1);
+    expect(localBroadcast).toHaveBeenCalledWith({
+      type: 'alert',
+      data: created[0]
+    });
+  });
+
+  it('does not call localBroadcast when liveState.publishAlert succeeds', async () => {
+    const localBroadcast = vi.fn();
+
+    const service = createAlertService({
+      alertsRepo,
+      liveState,
+      cooldownSeconds: 60,
+      localBroadcast
+    });
+
+    const created = await service.process({
+      deviceId: 'esp32_lb_ok',
+      temperatura: 34.0,
+      nivelAgua: 3
+    });
+
+    expect(created).toHaveLength(1);
+    expect(localBroadcast).not.toHaveBeenCalled();
+  });
 });

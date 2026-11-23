@@ -3,8 +3,9 @@ import { lenientJsonBody } from './middleware/lenientJson.js';
 import { createSensorDataRouter } from './routes/sensorData.js';
 import { createQueryRouter } from './routes/queries.js';
 import { createAlertsRouter } from './routes/alerts.js';
+import { createPublicConfigRouter } from './routes/publicConfig.js';
 
-export function createApp({ ingestService, readingsRepo, liveState, health, alertsRepo, liveHub } = {}) {
+export function createApp({ ingestService, readingsRepo, liveState, health, alertsRepo, liveHub, publicConfig, onlineTtlSeconds } = {}) {
   const app = express();
 
   app.post('/sensor-data', lenientJsonBody());
@@ -33,9 +34,10 @@ export function createApp({ ingestService, readingsRepo, liveState, health, aler
     next(err);
   });
 
-  app.use(createQueryRouter({ readingsRepo, liveState, health, liveHub }));
+  app.use(createQueryRouter({ readingsRepo, liveState, health, liveHub, onlineTtlSeconds }));
   app.use(createSensorDataRouter({ ingestService }));
   app.use(createAlertsRouter({ alertsRepo }));
+  app.use(createPublicConfigRouter({ publicConfig }));
 
   return app;
 }

@@ -134,4 +134,68 @@ describe('live WebSocket end-to-end', () => {
     expect(alertMsg.data.type).toBe('temp_high');
     expect(alertMsg.data.deviceId).toBe('esp32_1');
   });
+
+  it('delivers reading over WebSocket via localBroadcast when liveState.saveReading throws', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fakeReadingsRepo = {
+      insertReading: vi.fn().mockResolvedValue('reading-id-fallback')
+    };
+    const failingLiveState = {
+      saveReading: vi.fn().mockRejectedValue(new Error('Valkey down'))
+    };
+
+    const app = createApp({
+      ingestService: createIngestService({
+        readingsRepo: fakeReadingsRepo,
+        liveState: failingLiveState,
+        localBroadcast: (msg) => hub.broadcast(msg)
+      }),
+      liveState: failingLiveState
+    });
+    server = http.createServer(app);
+    hub = createLiveHub({ server, path: '/live' });
+
+    await new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = server.address();
+
+    const readingPromise = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for reading')), 2000);
+      ws = new WebSocket(`ws://127.0.0.1:${port}/live`);
+      ws.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'reading') {
+          clearTimeout(timer);
+          resolve(msg);
+        }
+      });
+      ws.once('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    await new Promise((resolve) => ws.once('open', resolve));
+
+    const res = await fetch(`http://127.0.0.1:${port}/sensor-data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        deviceId: 'esp32_fallback',
+        temperatura: 24,
+        humedad: 55,
+        nivelAgua: 2,
+        nivelAguaPct: 50
+      })
+    });
+
+    expect(res.status).toBe(201);
+    const readingMsg = await readingPromise;
+    expect(readingMsg.type).toBe('reading');
+    expect(readingMsg.data.deviceId).toBe('esp32_fallback');
+    expect(readingMsg.data.temperatura).toBe(24);
+
+    warnSpy.mockRestore();
+  });
 });

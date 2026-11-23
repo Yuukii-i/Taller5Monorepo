@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { connectMongo, closeMongo } from './db/mongo.js';
@@ -40,6 +41,10 @@ async function start() {
         })
       : null;
 
+    server = http.createServer();
+    liveHub = createLiveHub({ server });
+    const localBroadcast = (msg) => liveHub.broadcast(msg);
+
     const alertService = createAlertService({
       alertsRepo,
       liveState,
@@ -47,10 +52,16 @@ async function start() {
         tempMax: config.ALERT_TEMP_MAX,
         waterMinLevel: config.ALERT_WATER_MIN_LEVEL
       },
-      cooldownSeconds: config.ALERT_COOLDOWN_SECONDS
+      cooldownSeconds: config.ALERT_COOLDOWN_SECONDS,
+      localBroadcast
     });
 
-    const ingestService = createIngestService({ readingsRepo, liveState, alertService });
+    const ingestService = createIngestService({
+      readingsRepo,
+      liveState,
+      alertService,
+      localBroadcast
+    });
 
     const health = {
       mongo: () => (readingsRepo ? readingsRepo.ping() : Promise.resolve(false)),
@@ -63,14 +74,19 @@ async function start() {
       liveState,
       health,
       alertsRepo,
-      liveHub: { clientCount: () => (liveHub ? liveHub.clientCount() : 0) }
+      liveHub: { clientCount: () => (liveHub ? liveHub.clientCount() : 0) },
+      publicConfig: {
+        alertTempMax: config.ALERT_TEMP_MAX,
+        alertWaterMinLevel: config.ALERT_WATER_MIN_LEVEL,
+        onlineTtlSeconds: config.ONLINE_TTL_SECONDS
+      },
+      onlineTtlSeconds: config.ONLINE_TTL_SECONDS
     });
 
-    server = app.listen(config.PORT, () => {
+    server.on('request', app);
+    server.listen(config.PORT, () => {
       console.log(`Server listening on port ${config.PORT}`);
     });
-
-    liveHub = createLiveHub({ server });
 
     try {
       valkeySubscriber = createValkeySubscriber(config.VALKEY_URL);

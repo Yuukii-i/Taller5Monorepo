@@ -90,6 +90,60 @@ describe('Query Routes (GET endpoints)', () => {
       expect(res.body).toEqual({ ok: false, error: 'internal_error' });
       expect(JSON.stringify(res.body)).not.toContain('Mongo fatal query failure');
     });
+
+    it('computes online from Mongo findLatest when isOnline throws', async () => {
+      const now = Date.now();
+      const liveState = {
+        listDevices: vi.fn().mockRejectedValue(new Error('Valkey down')),
+        isOnline: vi.fn().mockRejectedValue(new Error('Valkey down'))
+      };
+      const readingsRepo = {
+        listDeviceIds: vi.fn().mockResolvedValue(['dev_recent', 'dev_stale']),
+        findLatest: vi.fn().mockImplementation(async (deviceId) => {
+          if (deviceId === 'dev_recent') {
+            return { deviceId, receivedAt: new Date(now - 5000).toISOString() };
+          }
+          return { deviceId, receivedAt: new Date(now - 60000).toISOString() };
+        })
+      };
+
+      const app = createApp({ liveState, readingsRepo, onlineTtlSeconds: 30 });
+      const res = await request(app).get('/devices');
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        ok: true,
+        devices: [
+          { deviceId: 'dev_recent', online: true },
+          { deviceId: 'dev_stale', online: false }
+        ]
+      });
+    });
+
+    it('computes online from Mongo findLatest when liveState is missing', async () => {
+      const now = Date.now();
+      const readingsRepo = {
+        listDeviceIds: vi.fn().mockResolvedValue(['dev_recent', 'dev_stale']),
+        findLatest: vi.fn().mockImplementation(async (deviceId) => {
+          if (deviceId === 'dev_recent') {
+            return { deviceId, receivedAt: new Date(now - 5000).toISOString() };
+          }
+          return { deviceId, receivedAt: new Date(now - 60000).toISOString() };
+        })
+      };
+
+      const app = createApp({ readingsRepo, onlineTtlSeconds: 30 });
+      const res = await request(app).get('/devices');
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        ok: true,
+        devices: [
+          { deviceId: 'dev_recent', online: true },
+          { deviceId: 'dev_stale', online: false }
+        ]
+      });
+    });
   });
 
   describe('GET /readings/latest', () => {

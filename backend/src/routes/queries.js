@@ -15,7 +15,7 @@ function normalizeReading(doc) {
   };
 }
 
-export function createQueryRouter({ readingsRepo, liveState, health, liveHub } = {}) {
+export function createQueryRouter({ readingsRepo, liveState, health, liveHub, onlineTtlSeconds = 30 } = {}) {
   const router = Router();
 
   // 1. GET /devices
@@ -46,9 +46,22 @@ export function createQueryRouter({ readingsRepo, liveState, health, liveHub } =
       const devices = await Promise.all(
         (deviceIds || []).map(async (deviceId) => {
           let online = false;
+          let resolved = false;
           if (liveState && typeof liveState.isOnline === 'function') {
             try {
               online = Boolean(await liveState.isOnline(deviceId));
+              resolved = true;
+            } catch {
+              resolved = false;
+            }
+          }
+          if (!resolved && readingsRepo && typeof readingsRepo.findLatest === 'function') {
+            try {
+              const latest = await readingsRepo.findLatest(deviceId);
+              if (latest && latest.receivedAt) {
+                const ageMs = Date.now() - new Date(latest.receivedAt).getTime();
+                online = ageMs <= onlineTtlSeconds * 1000;
+              }
             } catch {
               online = false;
             }

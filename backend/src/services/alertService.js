@@ -47,13 +47,15 @@ export function evaluateAlerts(reading, { tempMax = 30, waterMinLevel = 1 } = {}
  * @param {Object} [params.thresholds]
  * @param {number} [params.cooldownSeconds=60]
  * @param {Function} [params.now=()=>Date.now()]
+ * @param {Function} [params.localBroadcast] - Fallback broadcast function when Valkey is unavailable
  */
 export function createAlertService({
   alertsRepo,
   liveState,
   thresholds = {},
   cooldownSeconds = 60,
-  now = () => Date.now()
+  now = () => Date.now(),
+  localBroadcast
 } = {}) {
   const memoryCooldowns = new Map();
 
@@ -116,11 +118,21 @@ export function createAlertService({
         ...alertDoc
       };
 
+      let valkeyPublished = false;
       if (liveState && typeof liveState.publishAlert === 'function') {
         try {
           await liveState.publishAlert(storedAlert);
+          valkeyPublished = true;
         } catch {
           // Swallow publish failure so alert creation is unaffected
+        }
+      }
+
+      if (!valkeyPublished && typeof localBroadcast === 'function') {
+        try {
+          localBroadcast({ type: 'alert', data: storedAlert });
+        } catch {
+          // Swallow local broadcast failure so alert creation is unaffected
         }
       }
 

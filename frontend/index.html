@@ -3,10 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Taller 5 IoT</title>
+    <title>Monitoreo IoT - Taller 5</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div class="page-shell">
+      <header id="dashboard-header" class="dashboard-header"></header>
+
+      <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="assertive"></div>
+      <div id="error-notice" class="error-notice hidden" role="status" aria-live="polite"></div>
+      <div id="empty-device-notice" class="empty-device-notice hidden"></div>
+
+      <main class="dashboard-main">
+        <section id="kpi-cards" class="kpi-grid" aria-label="Indicadores actuales"></section>
+
+        <section id="chart-section" class="panel chart-panel" aria-label="Tendencia de lecturas"></section>
+
+        <div class="tables-grid">
+          <section id="recent-section" class="panel" aria-label="Últimas 10 lecturas"></section>
+          <section id="hourly-section" class="panel" aria-label="Promedio por hora"></section>
+        </div>
+
+        <section id="alerts-section" class="panel" aria-label="Alertas recientes"></section>
+      </main>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
