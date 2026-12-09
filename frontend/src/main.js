@@ -3,11 +3,11 @@ import { createApi } from './api.js';
 import { createState, setDevice, applyReading, applyAlert } from './state.js';
 import { createLiveFeed } from './live.js';
 import { renderHeader } from './ui/header.js';
-import { renderCards } from './ui/cards.js';
+import { createPlantPanel } from './ui/plantPanel.js';
 import { renderChart } from './ui/chart.js';
-import { renderRecentTable } from './ui/recentTable.js';
-import { renderHourlyTable } from './ui/hourlyTable.js';
-import { renderAlerts, renderAlertBanner } from './ui/alerts.js';
+import { renderLeaves } from './ui/leaves.js';
+import { renderDayStrip } from './ui/dayStrip.js';
+import { renderStory, renderAlertBanner } from './ui/alerts.js';
 
 const DEFAULT_CONFIG = {
   alertTempMax: 30,
@@ -44,7 +44,7 @@ function startDashboard() {
   const bannerEl = document.getElementById('alert-banner');
   const errorEl = document.getElementById('error-notice');
   const emptyDeviceEl = document.getElementById('empty-device-notice');
-  const cardsEl = document.getElementById('kpi-cards');
+  const plantPanel = createPlantPanel(document.getElementById('plant-panel'));
   const chartEl = document.getElementById('chart-section');
   const recentEl = document.getElementById('recent-section');
   const hourlyEl = document.getElementById('hourly-section');
@@ -74,15 +74,19 @@ function startDashboard() {
     }
   }
 
-  function renderHeaderSection() {
+  function currentOnline() {
     const active = devices.find((d) => d.deviceId === state.deviceId);
+    return active ? Boolean(active.online) : null;
+  }
+
+  function renderHeaderSection() {
     renderHeader(
       headerEl,
       {
         devices,
         selectedDeviceId: state.deviceId,
         connectionStatus,
-        online: active ? Boolean(active.online) : null
+        online: currentOnline()
       },
       { onDeviceChange: handleDeviceChange }
     );
@@ -96,11 +100,11 @@ function startDashboard() {
       emptyDeviceEl.classList.add('hidden');
     }
 
-    renderCards(cardsEl, state.latest, cfg);
-    renderChart(chartEl, state.chart);
-    renderRecentTable(recentEl, state.recent, cfg);
-    renderHourlyTable(hourlyEl, state.hourly);
-    renderAlerts(alertsEl, state.alerts);
+    plantPanel.update({ latest: state.latest, cfg, online: currentOnline() });
+    renderChart(chartEl, state.chart, cfg);
+    renderLeaves(recentEl, state.recent, cfg);
+    renderDayStrip(hourlyEl, state.hourly, cfg);
+    renderStory(alertsEl, state.alerts);
   }
 
   function renderAll() {
@@ -151,7 +155,7 @@ function startDashboard() {
         ...state,
         hourly: Array.isArray(hourlyRes?.data) ? hourlyRes.data : []
       };
-      renderHourlyTable(hourlyEl, state.hourly);
+      renderDayStrip(hourlyEl, state.hourly, cfg);
     } catch {
       showError('No se pudo actualizar el promedio por hora.');
     }
@@ -205,6 +209,7 @@ function startDashboard() {
         return;
       }
       renderHeaderSection();
+      plantPanel.update({ latest: state.latest, cfg, online: currentOnline() });
     } catch {
       // Keep current device list if refresh fails
     }
@@ -246,14 +251,15 @@ function startDashboard() {
         }
         if (msg.type === 'reading' && msg.data) {
           state = applyReading(state, msg.data);
-          renderCards(cardsEl, state.latest, cfg);
-          renderChart(chartEl, state.chart);
-          renderRecentTable(recentEl, state.recent, cfg);
+          plantPanel.update({ latest: state.latest, cfg, online: currentOnline() });
+          renderChart(chartEl, state.chart, cfg);
+          renderLeaves(recentEl, state.recent, cfg);
         } else if (msg.type === 'alert' && msg.data) {
           state = applyAlert(state, msg.data);
-          renderAlerts(alertsEl, state.alerts);
+          renderStory(alertsEl, state.alerts);
           if (state.deviceId === null || msg.data.deviceId === state.deviceId) {
             showBanner(msg.data);
+            plantPanel.update({ latest: state.latest, cfg, online: currentOnline() });
           }
         }
       },
@@ -284,6 +290,10 @@ function startDashboard() {
     setInterval(() => {
       refreshDevices();
     }, DEVICES_REFRESH_MS);
+
+    setInterval(() => {
+      plantPanel.update({ latest: state.latest, cfg, online: currentOnline() });
+    }, 1000);
   }
 
   init();

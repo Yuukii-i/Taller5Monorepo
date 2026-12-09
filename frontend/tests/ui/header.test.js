@@ -13,7 +13,10 @@ describe('renderHeader', () => {
   it('renders empty device state and default connection/online badges', () => {
     renderHeader(rootEl, { devices: [] });
 
-    expect(rootEl.querySelector('.header-title').textContent).toBe('Monitoreo IoT - Taller 5');
+    expect(rootEl.classList.contains('wood-header')).toBe(true);
+    expect(rootEl.querySelector('.header-title').textContent).toBe('Maceta viva');
+    expect(rootEl.querySelector('.header-subtitle').textContent).toBe('Monitoreo IoT - Taller 5');
+    expect(rootEl.querySelector('.wood-label')).not.toBeNull();
     const select = rootEl.querySelector('.device-select');
     expect(select.disabled).toBe(true);
     expect(select.options).toHaveLength(1);

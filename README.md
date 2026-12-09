@@ -23,7 +23,8 @@ Para mantener la estructura del proyecto, cada tipo de código tiene un lugar de
 | Funcionalidad de tiempo real | `backend/src/realtime/` |
 | Valores configurables (umbrales, puertos, direcciones) | `backend/src/config.js` y `.env.example`; nunca escritos directamente en el código |
 | Scripts auxiliares (utilidades, pruebas manuales) | `backend/scripts/` |
-| Código del panel web | `frontend/src/` |
+| Código del panel web | `frontend/src/`; cada sección visual en su propio archivo de `frontend/src/ui/`, y la lógica sin dibujo (como el estado de la planta) en `frontend/src/` |
+| Datos del servidor mostrados en pantalla | Siempre con `textContent`, nunca con `innerHTML` |
 | Pruebas | `backend/tests/` o `frontend/tests/`, con nombre `<modulo>.test.js` |
 | Documentos y guías | `documentacion/` |
 | Scripts de puesta en marcha (túnel, demostración) | `scripts/` |
@@ -46,7 +47,7 @@ El backend expone el endpoint `POST /sensor-data` para recibir los datos, los va
 
 El backend también entrega el panel web compilado, de modo que una única dirección pública, creada con Cloudflare Quick Tunnel, permite recibir los datos del ESP32 y visualizar el panel.
 
-El frontend es un proyecto independiente, construido con Vite, que muestra un panel de monitoreo: valores actuales de temperatura, humedad y nivel de agua, estado normal o de alerta, gráfico de tendencia, las diez últimas lecturas, promedios por hora y alertas recientes. Recibe los datos en tiempo real por WebSocket y, si la conexión se interrumpe, consulta periódicamente los endpoints del backend hasta que la conexión se restablece.
+El frontend es un proyecto independiente, construido con Vite, llamado "Maceta viva". El sensor se presenta como una planta en una maceta, dibujada en SVG, que reacciona en vivo a los datos: está tranquila cuando todo es normal, se marchita con calor o falta de agua y se duerme cuando el dispositivo deja de enviar lecturas. La cantidad de agua de la maceta, el termómetro y las gotas de humedad siguen los valores reales, que también se muestran en texto. El resto de la información se presenta con la misma idea: un gráfico con la zona de calor marcada, las diez últimas lecturas como hojas, una franja de veinticuatro horas coloreada según la temperatura y las alertas contadas por la planta. Los umbrales se obtienen del backend, por lo que la planta y las alertas aplican siempre la misma regla. Recibe los datos en tiempo real por WebSocket y, si la conexión se interrumpe, consulta periódicamente los endpoints del backend hasta que la conexión se restablece.
 
 ## Librerías y dependencias
 
@@ -130,8 +131,16 @@ Exposición pública:
     │   ├── live.js           Conexión WebSocket con reconexión y consultas de respaldo
     │   ├── state.js          Estado de los datos mostrados
     │   ├── format.js         Formato de valores y cálculo del estado
-    │   ├── styles.css        Estilos del panel
+    │   ├── plantMood.js      Estado de ánimo de la planta según la última lectura
+    │   ├── styles.css        Estilos del panel y animaciones de la planta
     │   └── ui/               Componentes visuales de cada sección
+    │       ├── plant.js      Dibujo SVG de la planta
+    │       ├── plantPanel.js Planta, mensaje y valores actuales
+    │       ├── chart.js      Gráfico con la zona de calor
+    │       ├── leaves.js     Diez últimas lecturas como hojas
+    │       ├── dayStrip.js   Franja de las últimas 24 horas
+    │       ├── alerts.js     Aviso de alerta nueva y alertas contadas por la planta
+    │       └── header.js     Encabezado y selección de dispositivo
     └── tests/                Pruebas del frontend (lógica y componentes)
 ```
 

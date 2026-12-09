@@ -1,4 +1,4 @@
-import { formatTime, timeAgo } from '../format.js';
+import { formatNumber, formatTime, timeAgo } from '../format.js';
 
 const MAX_ALERTS = 20;
 
@@ -12,48 +12,67 @@ function formatAlertText(alert) {
   return `${typeLabel}: valor ${val} (umbral ${thr})`;
 }
 
+function formatStoryAlert(alert) {
+  if (alert?.type === 'temp_high') {
+    return {
+      variant: 'story-calor',
+      text: `Tengo calor: ${formatNumber(alert.value, 1)} °C`
+    };
+  }
+  if (alert?.type === 'water_low') {
+    return {
+      variant: 'story-sed',
+      text: `Tengo sed: agua al ${Number(alert.value) * 25} %`
+    };
+  }
+  const hasMessage = typeof alert?.message === 'string' && alert.message.trim().length > 0;
+  return {
+    variant: 'story-otro',
+    text: hasMessage ? alert.message : 'Algo me pasó'
+  };
+}
+
 /**
- * Renders the list of recent alerts.
+ * Renders the plant's alert history as a story timeline.
  *
  * @param {HTMLElement} rootEl
  * @param {Array<Object>} [alerts]
  */
-export function renderAlerts(rootEl, alerts = []) {
+export function renderStory(rootEl, alerts = []) {
   rootEl.textContent = '';
 
   const title = document.createElement('h2');
   title.className = 'panel-title';
-  title.textContent = 'Alertas recientes';
+  title.textContent = 'Lo que me ha pasado';
   rootEl.appendChild(title);
 
   const items = Array.isArray(alerts) ? alerts.slice(0, MAX_ALERTS) : [];
   if (items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'empty-state';
-    empty.textContent = 'Sin alertas recientes.';
+    empty.textContent = 'Nada que contar todavía. Todo tranquilo.';
     rootEl.appendChild(empty);
     return;
   }
 
-  const list = document.createElement('ul');
-  list.className = 'alerts-list';
+  const list = document.createElement('ol');
+  list.className = 'story-list';
 
   for (const alert of items) {
+    const { variant, text } = formatStoryAlert(alert);
+
     const li = document.createElement('li');
-    li.className = 'alert-item';
+    li.className = `story-bubble ${variant}`;
 
-    const main = document.createElement('span');
-    main.className = 'alert-item-main';
-    const prefix = alert.deviceId ? `[${alert.deviceId}] ` : '';
-    main.textContent = `${prefix}${formatAlertText(alert)}`;
+    const timeEl = document.createElement('span');
+    timeEl.className = 'story-time';
+    timeEl.textContent = `${formatTime(alert?.createdAt)} (${timeAgo(alert?.createdAt)})`;
 
-    const meta = document.createElement('span');
-    meta.className = 'alert-item-meta';
-    meta.textContent = alert.createdAt
-      ? `${formatTime(alert.createdAt)} (${timeAgo(alert.createdAt)})`
-      : '--';
+    const textEl = document.createElement('p');
+    textEl.className = 'story-text';
+    textEl.textContent = text;
 
-    li.append(main, meta);
+    li.append(timeEl, textEl);
     list.appendChild(li);
   }
 

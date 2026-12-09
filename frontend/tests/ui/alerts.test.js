@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderAlerts, renderAlertBanner } from '../../src/ui/alerts.js';
+import { renderStory, renderAlertBanner } from '../../src/ui/alerts.js';
 
 describe('alerts UI', () => {
   let rootEl;
@@ -18,42 +18,82 @@ describe('alerts UI', () => {
   });
 
   it('renders empty state when there are no alerts', () => {
-    renderAlerts(rootEl, []);
+    renderStory(rootEl, []);
 
-    expect(rootEl.querySelector('.panel-title').textContent).toBe('Alertas recientes');
-    expect(rootEl.querySelector('.empty-state').textContent).toBe('Sin alertas recientes.');
-    expect(rootEl.querySelector('ul')).toBeNull();
+    expect(rootEl.querySelector('.panel-title').textContent).toBe('Lo que me ha pasado');
+    expect(rootEl.querySelector('.empty-state').textContent).toBe(
+      'Nada que contar todavía. Todo tranquilo.'
+    );
+    expect(rootEl.querySelector('ol.story-list')).toBeNull();
   });
 
-  it('renders alert items and escapes HTML in deviceId and message as plain text', () => {
-    const maliciousId = '<img src=x onerror=alert(1)>';
-    renderAlerts(rootEl, [
+  it('renders temp_high, water_low, and unknown alerts with story classes and preserves order', () => {
+    const now = new Date().toISOString();
+    renderStory(rootEl, [
+      { type: 'temp_high', value: 35.2, createdAt: now },
+      { type: 'water_low', value: 1, createdAt: now },
+      { type: 'sensor_error', message: 'Lectura extraña', createdAt: now },
+      { type: 'unknown', createdAt: now }
+    ]);
+
+    const list = rootEl.querySelector('ol.story-list');
+    expect(list).not.toBeNull();
+
+    const bubbles = list.querySelectorAll('li.story-bubble');
+    expect(bubbles).toHaveLength(4);
+
+    expect(bubbles[0].classList.contains('story-calor')).toBe(true);
+    expect(bubbles[0].querySelector('.story-text').textContent).toBe('Tengo calor: 35.2 °C');
+    expect(bubbles[0].querySelector('.story-time').textContent).not.toBe('');
+
+    expect(bubbles[1].classList.contains('story-sed')).toBe(true);
+    expect(bubbles[1].querySelector('.story-text').textContent).toBe('Tengo sed: agua al 25 %');
+
+    expect(bubbles[2].classList.contains('story-otro')).toBe(true);
+    expect(bubbles[2].querySelector('.story-text').textContent).toBe('Lectura extraña');
+
+    expect(bubbles[3].classList.contains('story-otro')).toBe(true);
+    expect(bubbles[3].querySelector('.story-text').textContent).toBe('Algo me pasó');
+  });
+
+  it('renders malicious message as plain text without creating HTML elements', () => {
+    const payload = '<img src=x onerror=1>';
+    renderStory(rootEl, [
       {
-        deviceId: maliciousId,
-        message: '<b>Temperatura alta</b>',
+        type: 'unknown',
+        message: payload,
         createdAt: new Date().toISOString()
-      },
-      {
-        deviceId: 'esp32_1',
-        type: 'water',
-        value: 0,
-        threshold: 1,
-        createdAt: null
       }
     ]);
 
-    const items = rootEl.querySelectorAll('.alert-item');
-    expect(items).toHaveLength(2);
-    expect(items[0].querySelector('.alert-item-main').textContent).toBe(
-      `${maliciousId} `.replace(/^/, '[').replace(/ $/, '] ') + '<b>Temperatura alta</b>'
-    );
+    expect(rootEl.querySelector('.story-text').textContent).toBe(payload);
     expect(rootEl.querySelectorAll('img')).toHaveLength(0);
-    expect(rootEl.querySelectorAll('b')).toHaveLength(0);
+  });
 
-    expect(items[1].querySelector('.alert-item-main').textContent).toBe(
-      '[esp32_1] water: valor 0 (umbral 1)'
-    );
-    expect(items[1].querySelector('.alert-item-meta').textContent).toBe('--');
+  it('caps rendered story bubbles at 20 when given 25 alerts', () => {
+    const now = new Date().toISOString();
+    const alerts = Array.from({ length: 25 }, (_, i) => ({
+      type: 'temp_high',
+      value: 30 + i * 0.1,
+      createdAt: now
+    }));
+
+    renderStory(rootEl, alerts);
+
+    const bubbles = rootEl.querySelectorAll('li.story-bubble');
+    expect(bubbles).toHaveLength(20);
+    expect(bubbles[0].querySelector('.story-text').textContent).toBe('Tengo calor: 30.0 °C');
+    expect(bubbles[19].querySelector('.story-text').textContent).toBe('Tengo calor: 31.9 °C');
+  });
+
+  it('does not duplicate the title on re-render', () => {
+    const now = new Date().toISOString();
+    renderStory(rootEl, [{ type: 'water_low', value: 1, createdAt: now }]);
+    renderStory(rootEl, [{ type: 'temp_high', value: 35.2, createdAt: now }]);
+
+    expect(rootEl.querySelectorAll('.panel-title')).toHaveLength(1);
+    expect(rootEl.querySelectorAll('li.story-bubble')).toHaveLength(1);
+    expect(rootEl.querySelector('.story-text').textContent).toBe('Tengo calor: 35.2 °C');
   });
 
   it('shows alert banner with plain text deviceId and auto-hides after 10s with fake timers', () => {

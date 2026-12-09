@@ -26,19 +26,34 @@ export function renderHeader(rootEl, data = {}, options = {}) {
   } = data;
 
   let titleEl = rootEl.querySelector('.header-title');
+  let subtitleEl = rootEl.querySelector('.header-subtitle');
   let selectEl = rootEl.querySelector('.device-select');
   let connEl = rootEl.querySelector('.connection-pill');
   let onlineEl = rootEl.querySelector('.online-pill');
 
-  if (!titleEl || !selectEl || !connEl || !onlineEl) {
+  rootEl.classList.add('wood-header');
+
+  if (!titleEl || !subtitleEl || !selectEl || !connEl || !onlineEl) {
     rootEl.textContent = '';
+
+    const brandEl = document.createElement('div');
+    brandEl.className = 'header-brand';
 
     titleEl = document.createElement('h1');
     titleEl.className = 'header-title';
-    titleEl.textContent = 'Monitoreo IoT - Taller 5';
+    titleEl.textContent = 'Maceta viva';
+
+    subtitleEl = document.createElement('p');
+    subtitleEl.className = 'header-subtitle';
+    subtitleEl.textContent = 'Monitoreo IoT - Taller 5';
+
+    brandEl.append(titleEl, subtitleEl);
 
     const controlsEl = document.createElement('div');
     controlsEl.className = 'header-controls';
+
+    const woodLabelEl = document.createElement('div');
+    woodLabelEl.className = 'wood-label';
 
     const labelEl = document.createElement('label');
     labelEl.className = 'device-label';
@@ -52,14 +67,16 @@ export function renderHeader(rootEl, data = {}, options = {}) {
       rootEl._onDeviceChange?.(event.target.value);
     });
 
+    woodLabelEl.append(labelEl, selectEl);
+
     connEl = document.createElement('span');
     connEl.className = 'pill connection-pill';
 
     onlineEl = document.createElement('span');
     onlineEl.className = 'pill online-pill';
 
-    controlsEl.append(labelEl, selectEl, connEl, onlineEl);
-    rootEl.append(titleEl, controlsEl);
+    controlsEl.append(woodLabelEl, connEl, onlineEl);
+    rootEl.append(brandEl, controlsEl);
   }
 
   rootEl._onDeviceChange = options.onDeviceChange;
